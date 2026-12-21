@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Members</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+            <div class="flash-message {{ category }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+    {% endwith %}
+
+    <div class="members-page">
+
+        <div class="members-heading">
+            <div>
+                <h2>Library Members</h2>
+                <p>
+                    {% if search_term %}
+                        {{ members|length }} result{{ '' if members|length == 1 else 's' }}
+                        for "{{ search_term }}"
+                    {% else %}
+                        {{ members|length }} member{{ '' if members|length == 1 else 's' }} registered
+                    {% endif %}
+                </p>
+            </div>
+            <a href="{{ url_for('add_member_route') }}"
+               target="content"
+               class="btn btn-primary">
+                + Add New Member
+            </a>
+        </div>
+
+        <section class="visit-section">
+            <div class="visit-section-head">
+                <div>
+                    <h3>Record a Visit</h3>
+                    <p>Log a member's visit to the library.</p>
+                </div>
+            </div>
+
+            {% if active_members %}
+            <form action="{{ url_for('record_visit_route') }}"
+                  method="POST"
+                  class="visit-form">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+
+                <select name="member_id" aria-label="Member" required>
+                    <option value="">Select Member</option>
+                    {% for member in active_members %}
+                        <option value="{{ member[0] }}">
+                            {{ member[1] }} (#{{ member[0] }})
+                        </option>
+                    {% endfor %}
+                </select>
+
+                <input type="date"
+                       name="visit_date"
+                       value="{{ today }}"
+                       max="{{ today }}"
+                       aria-label="Visit date"
+                       required>
+
+                <button type="submit" class="btn btn-primary">Record Visit</button>
+            </form>
+            {% else %}
+                <p class="empty-note">No active members are available.</p>
+            {% endif %}
+        </section>
+
+        <form action="{{ url_for('members') }}" method="GET" class="search-form members-search">
+            <input
+                type="text"
+                name="search"
+                placeholder="Search by name, mobile number or ID..."
+                value="{{ request.args.get('search', '') }}"
+            >
+            <button type="submit">Search</button>
+        </form>
+
+        <div class="members-grid">
+
+            {% for member in members %}
+
+            <div class="member-card">
+
+                <div class="member-card-top">
+                    <div class="member-avatar">{{ member[1][:1]|upper }}</div>
+                    <div>
+                        <h3>{{ member[1] }}</h3>
+                        <p class="member-meta">Member #{{ member[0] }}</p>
+                    </div>
+                </div>
+
+                <span class="badge {{ 'active' if member[6] == 'Active' else 'inactive' }}">
+                    {{ member[6] }}
+                </span>
+
+                <div class="member-info">
+                    <span><strong>Age:</strong> {{ member[2] if member[2] is not none else '—' }}</span>
+                    <span><strong>Mobile:</strong> {{ member[3] or '—' }}</span>
+                    <span><strong>Gender:</strong> {{ member[4] or '—' }}</span>
+                    <span><strong>Books out:</strong> {{ member[7] }}</span>
+                </div>
+
+                <div class="member-actions">
+                    <a href="{{ url_for('member_details', member_id=member[0]) }}"
+                       class="btn btn-primary">
+                        View Details
+                    </a>
+
+                    {% if is_admin %}
+                    <a href="{{ url_for('edit_member', member_id=member[0]) }}"
+                       class="btn btn-secondary">
+                        Edit Member
+                    </a>
+
+                    <form action="{{ url_for('change_member_status', member_id=member[0]) }}"
+                          method="POST">
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-secondary">
+                            {{ 'Set Inactive' if member[6] == 'Active' else 'Set Active' }}
+                        </button>
+                    </form>
+
+                    <form action="{{ url_for('delete_member_route', member_id=member[0]) }}"
+                          method="POST"
+                          onsubmit="return confirm('Delete this member?');">
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-danger">
+                            Delete
+                        </button>
+                    </form>
+                    {% endif %}
+                </div>
+
+            </div>
+
+            {% else %}
+                <p class="empty-note">No members registered.</p>
+            {% endfor %}
+
+        </div>
+
+    </div>
+
+</body>
+</html>

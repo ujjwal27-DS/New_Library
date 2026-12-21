@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ member[1] }} - Member Details</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+            <div class="flash-message {{ category }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+    {% endwith %}
+
+    <div class="details-page">
+
+        <a href="{{ url_for('members') }}" class="back-link">
+            &larr; Back to Members
+        </a>
+
+        <div class="details-header">
+            <div class="details-avatar">{{ member[1][:1]|upper }}</div>
+            <div>
+                <h2>{{ member[1] }}</h2>
+                <p class="member-meta">Member #{{ member[0] }}</p>
+            </div>
+            <span class="badge {{ 'active' if member[6] == 'Active' else 'inactive' }}">
+                {{ member[6] }}
+            </span>
+            {% if is_admin %}
+            <a href="{{ url_for('edit_member', member_id=member[0]) }}"
+               class="btn btn-secondary">
+                Edit Member
+            </a>
+            {% endif %}
+        </div>
+
+        <div class="details-card">
+            <h3>Member Information</h3>
+            <div class="detail-grid">
+                <div class="detail-item">
+                    <span>Age</span>
+                    <strong>{{ member[2] if member[2] is not none else '—' }}</strong>
+                </div>
+                <div class="detail-item">
+                    <span>Mobile Number</span>
+                    <strong>{{ member[3] or '—' }}</strong>
+                </div>
+                <div class="detail-item">
+                    <span>Gender</span>
+                    <strong>{{ member[4] or '—' }}</strong>
+                </div>
+                <div class="detail-item">
+                    <span>Books Currently Out</span>
+                    <strong>{{ borrowed_books|length }}</strong>
+                </div>
+                <div class="detail-item">
+                    <span>Total Visits</span>
+                    <strong>{{ visits|length }}</strong>
+                </div>
+            </div>
+        </div>
+
+        <div class="details-card">
+            <h3>Currently Borrowed Books</h3>
+            {% if borrowed_books %}
+                <ul class="book-list">
+                    {% for book in borrowed_books %}
+                        <li>{{ book }}</li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="empty-note">No books currently borrowed.</p>
+            {% endif %}
+        </div>
+
+        <div class="details-card">
+            <h3>Borrowing History</h3>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Book</th>
+                            <th>Issued</th>
+                            <th>Due</th>
+                            <th>Returned</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for transaction in transactions %}
+                        <tr>
+                            <td>{{ transaction['book_name'] }}</td>
+                            <td>{{ transaction['issue_date'] }}</td>
+                            <td>{{ transaction['due_date'] or '-' }}</td>
+                            <td>
+                                {% if transaction['return_date'] %}
+                                    {{ transaction['return_date'] }}
+                                {% else %}
+                                    <span class="badge issued">Issued</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="4">No borrowing history.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="details-card">
+            <div class="visit-card-head">
+                <h3>Visit History</h3>
+                {% if member[6] == 'Active' %}
+                <form action="{{ url_for('record_visit_route') }}"
+                      method="POST"
+                      class="visit-form visit-form-compact">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="member_id" value="{{ member[0] }}">
+                    <input type="date"
+                           name="visit_date"
+                           value="{{ today }}"
+                           max="{{ today }}"
+                           aria-label="Visit date"
+                           required>
+                    <button type="submit" class="btn btn-primary">Record Visit</button>
+                </form>
+                {% endif %}
+            </div>
+
+            {% if visits %}
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Visit #</th>
+                            <th>Visit Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for visit in visits %}
+                        <tr>
+                            <td>{{ loop.revindex }}</td>
+                            <td>{{ visit[1] }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+                <p class="empty-note">No visits recorded yet.</p>
+            {% endif %}
+
+            {% if member[6] != 'Active' %}
+                <p class="empty-note visit-inactive-note">
+                    Visits can only be recorded for active members.
+                </p>
+            {% endif %}
+        </div>
+
+    </div>
+
+</body>
+</html>

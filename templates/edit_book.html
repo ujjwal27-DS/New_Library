@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Book</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+            <div class="flash-message {{ category }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+    {% endwith %}
+
+    <div class="add-book-page">
+
+        <a href="{{ url_for('books') }}" class="back-link">
+            &larr; Back to Books
+        </a>
+
+        <div class="add-book-form">
+
+            <h3>Edit Book</h3>
+
+            <form action="{{ url_for('edit_book', book_id=book['book_id']) }}"
+                  method="POST"
+                  enctype="multipart/form-data">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+
+                <label for="title">Book Title</label>
+                <input type="text"
+                       id="title"
+                       name="title"
+                       placeholder="Book Title"
+                       value="{{ book['title'] }}"
+                       required>
+
+                <label for="author">Author Name</label>
+                <input type="text"
+                       id="author"
+                       name="author"
+                       placeholder="Author Name"
+                       value="{{ book['author'] or '' }}"
+                       required>
+
+                <label for="category">Category</label>
+                <input type="text"
+                       id="category"
+                       name="category"
+                       placeholder="Category"
+                       value="{{ book['category'] or '' }}"
+                       required>
+
+                <label for="total_copies">Total Copies</label>
+                <input type="number"
+                       id="total_copies"
+                       name="total_copies"
+                       placeholder="Total Copies"
+                       value="{{ book['total_copies'] }}"
+                       min="1"
+                       required>
+                <p class="form-hint">
+                    {{ book['total_copies'] - book['available_copies'] }} currently
+                    issued &mdash; total copies cannot be lower than that.
+                </p>
+
+                <label for="image">Book Cover (optional)</label>
+                {% if book['image_path'] %}
+                    <img src="{{ url_for('static', filename=book['image_path']) }}"
+                         alt="Current cover for {{ book['title'] }}"
+                         class="edit-cover-preview">
+                    <p class="form-hint">Leave the file field empty to keep this cover.</p>
+                {% else %}
+                    <p class="form-hint">No cover image yet. Upload one below if you like.</p>
+                {% endif %}
+                <input type="file"
+                       id="image"
+                       name="image"
+                       accept=".jpg,.jpeg,.png,.webp">
+
+                <button type="submit">Save Changes</button>
+
+            </form>
+        </div>
+    </div>
+
+</body>
+</html>

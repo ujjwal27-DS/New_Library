@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Virtual environments
+libenv/
+.venv/
+venv/
+env/
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Archives (may contain local env, database or uploaded files)
+*.zip
+
+# Local database (created on first run; seed sample data with `python data.py`)
+library.db
+library.db-journal
+library.db-wal
+library.db-shm
+
+# Uploaded book covers and generated charts (runtime files)
+static/book_images/
+static/library_overview.png
+static/books_by_category.png
+static/category_reads.png
+static/visits_overview.png
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

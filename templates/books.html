@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Books</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+            <div class="flash-message {{ category }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+    {% endwith %}
+
+    <div class="books-page">
+
+        <div class="books-heading">
+            <div>
+                <h2>Browse Books</h2>
+                <p>
+                    {% if search_term %}
+                        {{ books|length }} result{{ '' if books|length == 1 else 's' }}
+                        for "{{ search_term }}"
+                    {% else %}
+                        {{ books|length }} title{{ '' if books|length == 1 else 's' }}
+                        in the library
+                    {% endif %}
+                </p>
+                {% if not is_admin %}
+                    <p class="role-note">Librarian access: browse availability and manage transactions.</p>
+                {% endif %}
+            </div>
+            {% if is_admin %}
+            <a href="{{ url_for('add_book') }}"
+               target="content"
+               class="btn btn-primary">
+                + Add New Book
+            </a>
+            {% endif %}
+        </div>
+
+        <form action="{{ url_for('books') }}" method="GET" class="search-form books-search">
+            <input
+                type="text"
+                name="search"
+                placeholder="Search by title, author or category..."
+                value="{{ request.args.get('search', '') }}"
+            >
+            <button type="submit">Search</button>
+        </form>
+
+        <div class="books-grid">
+
+            {% for book in books %}
+
+            <div class="book-card">
+
+                <span class="badge {{ 'active' if book['available_copies'] > 0 else 'inactive' }}">
+                    {{ book['available_copies'] }} / {{ book['total_copies'] }} available
+                </span>
+
+                {% if book['image_path'] %}
+                    <img src="{{ url_for('static', filename=book['image_path']) }}"
+                         alt="{{ book['title'] }}"
+                         class="book-cover">
+                {% else %}
+                    <div class="book-cover-placeholder">
+                        {{ book['title'][:1]|upper }}
+                    </div>
+                {% endif %}
+
+                <h3>{{ book['title'] }}</h3>
+                <p class="book-meta">by {{ book['author'] }}</p>
+
+                <div class="book-info">
+                    <span><strong>Category:</strong> {{ book['category'] }}</span>
+                    <span><strong>Total Copies:</strong> {{ book['total_copies'] }}</span>
+                    <span><strong>Available Copies:</strong> {{ book['available_copies'] }}</span>
+                </div>
+
+                {% if is_admin %}
+                <div class="book-actions">
+                    <a href="{{ url_for('edit_book', book_id=book['book_id']) }}"
+                       class="btn btn-secondary">
+                        Edit Book
+                    </a>
+
+                    <form action="{{ url_for('upload_book_image', book_id=book['book_id']) }}"
+                          method="POST"
+                          enctype="multipart/form-data">
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+
+                        <input type="file"
+                               name="image"
+                               accept="image/png, image/jpeg, image/webp"
+                               required>
+
+                        <button type="submit" class="btn btn-secondary">
+                            {{ 'Change Image' if book['image_path'] else 'Upload Image' }}
+                        </button>
+                    </form>
+
+                    <form action="{{ url_for('delete_book_route', book_id=book['book_id']) }}"
+                          method="POST"
+                          onsubmit="return confirm('Delete this book?');">
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-danger">
+                            Delete
+                        </button>
+                    </form>
+                </div>
+                {% endif %}
+
+            </div>
+
+            {% else %}
+                <p class="empty-note">No books available.</p>
+            {% endfor %}
+
+        </div>
+    </div>
+
+</body>
+</html>

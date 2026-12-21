@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Library Analysis</title>
+    <link rel="stylesheet" href="{{url_for('static',filename='style.css')}}">
+</head>
+<body>
+
+    <div class="analytics-page">
+
+        <!-- Page heading -->
+        <div class="analytics-heading">
+            <h2>Library Analysis</h2>
+            <p>Insights into library usage and trends.</p>
+        </div>
+
+        <!-- Statistic cards -->
+        <div class="stats-container">
+
+            <div class="stat-card">
+                <h3>Most Issued Category</h3>
+                <h2>{{ most_issued_category }}</h2>
+            </div>
+
+            <div class="stat-card">
+                <h3>Active Members</h3>
+                <h2>{{ active_members }}</h2>
+            </div>
+
+            <div class="stat-card">
+                <h3>Total Issues </h3>
+                <h2>{{ total_issues }}</h2>
+            </div>
+
+            <div class="stat-card">
+                <h3>Total Visits</h3>
+                <h2>{{ total_visits }}</h2>
+            </div>
+
+            <div class="stat-card">
+                <h3>Participation Rate</h3>
+                <h2>{{ participation_rate }}%</h2>
+                <p class="stat-note">
+                    {{ visiting_members }} of {{ total_members }} members visited
+                </p>
+            </div>
+
+        </div>
+
+        <!-- Charts section -->
+        <div class="charts-container">
+
+            <div class="chart-card"> 
+                <h3>Books by Category</h3>
+                <img
+                src="{{url_for('static', filename='books_by_category.png') }}"
+                alt="Books by Category"
+                class="chart_image">
+            </div>
+
+            <div class="chart-card">
+                <h3>Category Issue </h3>
+                <img
+                src="{{url_for('static', filename='category_reads.png') }}"
+                alt="category issue"
+                class="chart_image">
+            </div>
+
+        </div>
+
+        <!-- Visit analytics -->
+        <div class="visit-analytics">
+            <div class="chart-card visit-chart-card">
+                <h3>Monthly Visits &amp; Participation</h3>
+                <img
+                    src="{{ url_for('static', filename='visits_overview.png') }}"
+                    alt="Monthly visits and unique visitors"
+                    class="chart_image">
+            </div>
+        </div>
+
+    </div>
+
+</body>
+</html>

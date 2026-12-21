@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Settings</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+            <div class="flash-message {{ category }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+    {% endwith %}
+
+    <div class="settings-page">
+
+        <div class="settings-heading">
+            <h2>System Settings</h2>
+            <p>Manage library preferences and staff accounts. Only administrators can see this page.</p>
+        </div>
+
+        <section class="settings-card">
+            <h3>Library Preferences</h3>
+
+            <form action="{{ url_for('settings') }}" method="POST" class="settings-form">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+
+                <label for="library_name">Library Name</label>
+                <input type="text"
+                       id="library_name"
+                       name="library_name"
+                       value="{{ settings.get('library_name', '') }}"
+                       maxlength="80"
+                       required>
+
+                <label for="loan_period_days">Default Loan Period (days)</label>
+                <input type="number"
+                       id="loan_period_days"
+                       name="loan_period_days"
+                       value="{{ settings.get('loan_period_days', '14') }}"
+                       min="1"
+                       max="90"
+                       required>
+
+                <p class="form-hint">
+                    New loans are due this many days after the issue date.
+                </p>
+
+                <button type="submit">Save Settings</button>
+            </form>
+        </section>
+
+        <section class="settings-card">
+            <h3>Staff Accounts</h3>
+
+            {% for user in users %}
+            <div class="staff-card">
+                <div class="staff-head">
+                    <div>
+                        <h4>{{ user['full_name'] }}</h4>
+                        <p class="staff-meta">
+                            @{{ user['username'] }}
+                            &middot; created {{ user['created_at'][:10] }}
+                        </p>
+                    </div>
+
+                    <span class="badge {{ 'admin-role' if user['role'] == 'Administrator' else 'librarian-role' }}">
+                        {{ user['role'] }}
+                    </span>
+                    <span class="badge {{ 'active' if user['active'] else 'inactive' }}">
+                        {{ 'Active' if user['active'] else 'Inactive' }}
+                    </span>
+                </div>
+
+                <div class="staff-actions">
+
+                    <form action="{{ url_for('update_staff', user_id=user['user_id']) }}"
+                          method="POST"
+                          class="staff-form">
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                        <input type="text"
+                               name="full_name"
+                               value="{{ user['full_name'] }}"
+                               aria-label="Full name"
+                               required>
+                        <select name="role" aria-label="Role">
+                            {% for role in roles %}
+                                <option value="{{ role }}"
+                                        {{ 'selected' if user['role'] == role else '' }}>
+                                    {{ role }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                        <button type="submit" class="btn btn-secondary">Save</button>
+                    </form>
+
+                    <form action="{{ url_for('reset_staff_password', user_id=user['user_id']) }}"
+                          method="POST"
+                          class="staff-form">
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                        <input type="password"
+                               name="password"
+                               placeholder="New password (8+ chars)"
+                               minlength="8"
+                               aria-label="New password"
+                               required>
+                        <button type="submit" class="btn btn-secondary">
+                            Reset Password
+                        </button>
+                    </form>
+
+                    <form action="{{ url_for('toggle_staff', user_id=user['user_id']) }}"
+                          method="POST"
+                          class="staff-form">
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-secondary">
+                            {{ 'Deactivate' if user['active'] else 'Activate' }}
+                        </button>
+                    </form>
+
+                    <form action="{{ url_for('remove_staff', user_id=user['user_id']) }}"
+                          method="POST"
+                          class="staff-form"
+                          onsubmit="return confirm('Delete this staff account?');">
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-danger">Delete</button>
+                    </form>
+
+                </div>
+            </div>
+            {% endfor %}
+        </section>
+
+        <section class="settings-card">
+            <h3>Add Staff Account</h3>
+
+            <form action="{{ url_for('add_staff') }}" method="POST" class="settings-form">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+
+                <label for="new_username">Username</label>
+                <input type="text"
+                       id="new_username"
+                       name="username"
+                       placeholder="e.g. jdoe"
+                       pattern="[A-Za-z0-9._\-]{3,30}"
+                       title="3-30 characters: letters, numbers, dots, underscores or hyphens"
+                       required>
+
+                <label for="new_full_name">Full Name</label>
+                <input type="text"
+                       id="new_full_name"
+                       name="full_name"
+                       placeholder="Staff member's full name"
+                       required>
+
+                <label for="new_role">Role</label>
+                <select id="new_role" name="role" required>
+                    {% for role in roles %}
+                        <option value="{{ role }}">{{ role }}</option>
+                    {% endfor %}
+                </select>
+
+                <label for="new_password">Password</label>
+                <input type="password"
+                       id="new_password"
+                       name="password"
+                       placeholder="At least 8 characters"
+                       minlength="8"
+                       required>
+
+                <button type="submit">Create Account</button>
+            </form>
+        </section>
+
+    </div>
+
+</body>
+</html>

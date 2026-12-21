@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Library Records</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="flash-message {{ category }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+<div class="library-records">
+
+    <!-- Issue Book -->
+    <section class="issued-section">
+        <h2>Issue a Book</h2>
+        <p class="section-note">
+            Loan period: {{ loan_period_days }} days (configured by an administrator).
+        </p>
+
+        <form action="{{ url_for('issue') }}" method="POST">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+
+            <select name="book_id" required>
+                <option value="">Select Book</option>
+                {% for book in books %}
+                    {% if book['available_copies'] > 0 %}
+                    <option value="{{ book['book_id'] }}">
+                        {{ book['title'] }}
+                    </option>
+                    {% endif %}
+                {% endfor %}
+            </select>
+
+            <select name="member_id" required>
+                <option value="">Select Member</option>
+                {% for member in members %}
+                    {% if member[6] == 'Active' %}
+                    <option value="{{ member[0] }}">
+                        {{ member[1] }}
+                    </option>
+                    {% endif %}
+                {% endfor %}
+            </select>
+
+            <input type="date" name="issue_date" required>
+
+            <button type="submit" class="issue-btn">
+                Issue Book
+            </button>
+
+        </form>
+    </section>
+
+    <!-- Issued Books -->
+    <section class="issued-section">
+        <h2>Currently Issued Books</h2>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Book Name</th>
+                        <th>Member Name</th>
+                        <th>Issue Date</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for book in issued_books %}
+                    <tr>
+                        <td>{{ book['book_name'] }}</td>
+                        <td>{{ book['member_name'] }}</td>
+                        <td>{{ book['issue_date'] }}</td>
+                        <td>
+                            <form action="{{ url_for('return_book_route') }}" method="POST">
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden"
+                                       name="transaction_id"
+                                       value="{{ book['transaction_id'] }}">
+
+                                <input type="date"
+                                       name="return_date"
+                                       min="{{ book['issue_date'] }}"
+                                       required>
+
+                                <button type="submit" class="return-btn">
+                                    Return
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="4">No Books Issued</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Transaction History -->
+    <section class="transaction-section">
+        <h2>Transaction History</h2>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Book Name</th>
+                        <th>Member Name</th>
+                        <th>Return Date</th>
+                        <th>Transaction ID</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for transaction in transactions %}
+                    <tr>
+                        <td>{{ transaction['book_name'] }}</td>
+                        <td>{{ transaction['member_name'] }}</td>
+                        <td>{{ transaction['return_date'] or '-' }}</td>
+                        <td>{{ transaction['transaction_id'] }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="4">No Transactions Found</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+</div>
+
+</body>
+</html>

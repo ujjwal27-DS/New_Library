@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Member</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+            <div class="flash-message {{ category }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+    {% endwith %}
+
+    <div class="add-member-page">
+
+        <a href="{{ url_for('member_details', member_id=member['member_id']) }}"
+           class="back-link">
+            &larr; Back to Member Details
+        </a>
+
+        <div class="add-member">
+            <h3>Edit Member</h3>
+
+            <form action="{{ url_for('edit_member', member_id=member['member_id']) }}"
+                  method="POST">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+
+                <label for="name">Full Name</label>
+                <input type="text"
+                       id="name"
+                       name="name"
+                       placeholder="Member Name"
+                       value="{{ member['name'] }}"
+                       required>
+
+                <label for="age">Age</label>
+                <input type="number"
+                       id="age"
+                       name="age"
+                       placeholder="Age"
+                       value="{{ member['age'] if member['age'] is not none else '' }}"
+                       min="1"
+                       required>
+
+                <label for="mobile_number">Mobile Number</label>
+                <input type="text"
+                       id="mobile_number"
+                       name="mobile_number"
+                       placeholder="Mobile Number (optional)"
+                       value="{{ member['mobile_number'] or '' }}">
+
+                <label for="gender">Gender</label>
+                <select id="gender" name="gender" required>
+                    <option value="">Select Gender</option>
+                    {% for option in ['Male', 'Female', 'Other'] %}
+                        <option value="{{ option }}"
+                                {{ 'selected' if member['gender'] == option else '' }}>
+                            {{ option }}
+                        </option>
+                    {% endfor %}
+                </select>
+
+                <button type="submit">Save Changes</button>
+            </form>
+        </div>
+    </div>
+
+</body>
+</html>

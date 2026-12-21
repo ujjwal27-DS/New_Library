@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Member</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+            <div class="flash-message {{ category }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+    {% endwith %}
+
+    <div class="add-member-page">
+
+        <a href="{{ url_for('members') }}" class="back-link">
+            &larr; Back to Members
+        </a>
+
+        <div class="add-member">
+            <h3>Add New Member</h3>
+
+            <form action="{{ url_for('add_member_route') }}" method="POST">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+
+                <label for="name">Full Name</label>
+                <input type="text"
+                       id="name"
+                       name="name"
+                       placeholder="Member Name"
+                       required>
+
+                <label for="age">Age</label>
+                <input type="number"
+                       id="age"
+                       name="age"
+                       placeholder="Age"
+                       min="1"
+                       required>
+
+                <label for="mobile_number">Mobile Number</label>
+                <input type="text"
+                       id="mobile_number"
+                       name="mobile_number"
+                       placeholder="Mobile Number"
+                       required>
+
+                <label for="gender">Gender</label>
+                <select id="gender" name="gender" required>
+                    <option value="">Select Gender</option>
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                    <option value="Other">Other</option>
+                </select>
+
+                <button type="submit">Add Member</button>
+            </form>
+        </div>
+    </div>
+
+</body>
+</html>

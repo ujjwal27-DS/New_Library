@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static',filename='style.css') }}">
+</head>
+<body>
+  <div class="dashboard-page">
+    <!--page heading-->
+    <div class="dash-heading">
+        <h2>Welcome to Library!</h2>
+        <p><i>Manage books,members and track usage with ease.</i></p>
+    </div>
+    <!--statistics container-->
+    <div class="stats-container">
+        <div class="stat-card">
+            <h3>Book Titles</h3>
+            <h2>{{ total_books }}</h2>
+        </div>
+        <div class="stat-card">
+            <h3>Total Copies</h3>
+            <h2>{{ total_copies }}</h2>
+        </div>
+        <div class="stat-card">
+            <h3>Total Members</h3>
+            <h2>{{ total_members }}</h2>
+        </div>
+        <div class="stat-card">
+            <h3>Currently Issued</h3>
+            <h2>{{ currently_issued }}</h2>
+        </div>
+        <div class="stat-card">
+            <h3>Total Visits</h3>
+            <h2>{{ total_visits }}</h2>
+        </div>
+        </div>
+        <!-- overdue notifications -->
+{% if overdue_books %}
+<div class="overdue-container">
+    <h2>Overdue Books</h2>
+    <p class="overdue-intro">
+        The following books have passed their due date. Please return them to the
+        library as soon as possible.
+    </p>
+
+    {% for book in overdue_books %}
+    <div class="overdue-card">
+        <strong>{{ book['book_name'] }}</strong>
+        <p>Member: {{ book['member_name'] }}</p>
+        <p>Issued: {{ book['issue_date'] }} &middot; Due: {{ book['due_date'] }}</p>
+        <span>
+            Overdue by {{ book['days_overdue'] }} day{{ '' if book['days_overdue'] == 1 else 's' }}
+            &mdash; please return this book to the library.
+        </span>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+        <!--charts section-->
+        <div class="charts-container">
+            <div class="chart-card">
+                <h2>Library Overview</h2>
+                <img
+                src="{{url_for('static',filename='library_overview.png')}}"
+                alt="library overview"
+                class="chart_image">
+            </div>
+        </div>
+        </div>
+</body>
+</html>

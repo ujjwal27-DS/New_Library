@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ library_name }} - Library Management</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+</head>
+<body>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+            <div class="flash-message {{ category }} shell-flash">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+    {% endwith %}
+
+    <!--sidebar-->
+    <div class="container">
+            <div class="sidebar">
+         <img src="{{ url_for('static', filename='p1_lib.jpg') }}"
+         class="logo" alt="Library logo">
+        <h3>{{ library_name }}</h3>
+        <div class="tags">
+        <p>
+            <a href="{{ url_for('dashboard') }}" target="content">
+                Dashboard
+            </a>
+        </p>
+        <p>
+            <a href="{{ url_for('books') }}" target="content">
+                Books
+            </a>
+        </p>
+        <p>
+            <a href="{{ url_for('members') }}" target="content">
+                Members
+            </a>
+        </p>
+        <p>
+            <a href="{{ url_for('records') }}" target="content">
+                Issue &amp; Return
+            </a>
+        </p>
+        {% if is_admin %}
+        <p>
+            <a href="{{ url_for('analysis') }}" target="content">
+                Analysis
+            </a>
+        </p>
+        <p>
+            <a href="{{ url_for('activity_log') }}" target="content">
+                Activity Log
+            </a>
+        </p>
+        <p>
+            <a href="{{ url_for('settings') }}" target="content">
+                Settings
+            </a>
+        </p>
+        {% endif %}
+        </div>
+
+        <div class="sidebar-footer">
+            <span>
+                {{ current_user['full_name'] }}
+                <span class="role-badge {{ 'admin-role' if is_admin else 'librarian-role' }}">
+                    {{ current_user['role'] }}
+                </span>
+            </span>
+
+            <form action="{{ url_for('logout') }}" method="POST">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="sidebar-logout">Log out</button>
+            </form>
+        </div>
+    </div>
+    <div class="main">
+        <iframe 
+            src="{{ url_for('dashboard') }}"
+            name="content"
+            title="Library dashboard">
+        </iframe>
+    </div>
+    </div>
+</body>
+</html>
