@@ -257,7 +257,8 @@ Local runtime data is never committed:
   and a 25-megapixel limit, and are stored under a random UUID filename in
   `static/book_images/`. Original filenames never become storage paths.
 - **Headers and debug:** responses send `X-Content-Type-Options: nosniff`,
-  `X-Frame-Options: DENY` and `Referrer-Policy: same-origin`; debug mode is off.
+  `X-Frame-Options: SAMEORIGIN` and `Referrer-Policy: same-origin`; debug mode is off.
+  `SAMEORIGIN` allows the app's own page iframe while blocking framing by other sites.
 - **Deployment:** this uses Flask's built-in development server. Use a production WSGI
   server (for example waitress or gunicorn) behind HTTPS when deploying. There is no
   self-service password-reset email flow — an administrator resets passwords from

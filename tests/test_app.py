@@ -196,8 +196,19 @@ class LibraryAppTestCase(unittest.TestCase):
         self.assertIn('name="_csrf_token"', html)
         self.assertIn("Staff sign in", html)
         self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
-        self.assertEqual(response.headers["X-Frame-Options"], "DENY")
+        self.assertEqual(response.headers["X-Frame-Options"], "SAMEORIGIN")
         self.assertEqual(response.headers["Referrer-Policy"], "same-origin")
+
+        # The sidebar uses a same-origin iframe, so the home page and its
+        # framed dashboard must both allow same-origin framing.
+        admin = self.login(ADMIN_USER, ADMIN_PASSWORD)
+        home = admin.get("/")
+        self.assertEqual(home.status_code, 200)
+        self.assertIn("<iframe", home.get_data(as_text=True))
+        self.assertEqual(home.headers["X-Frame-Options"], "SAMEORIGIN")
+        dashboard = admin.get("/dashboard")
+        self.assertEqual(dashboard.status_code, 200)
+        self.assertEqual(dashboard.headers["X-Frame-Options"], "SAMEORIGIN")
 
     def test_first_run_without_env_generates_passwords_and_secret_key(self):
         script = textwrap.dedent("""
