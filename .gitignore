@@ -25,7 +25,6 @@ library.db-wal
 library.db-shm
 
 # Uploaded book covers and generated charts (runtime files)
-static/book_images/
 static/library_overview.png
 static/books_by_category.png
 static/category_reads.png
