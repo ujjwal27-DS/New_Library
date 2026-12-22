@@ -1,6 +1,6 @@
 from database import (
-    create_database, add_books, add_member, get_book, get_members,
-    get_visits, get_issued_books, record_visit, issue_book,
+    create_database, get_connection, add_books, add_member, get_book,
+    get_members, get_visits, get_issued_books, record_visit, issue_book,
     add_transaction_history
 )
 
@@ -255,6 +255,35 @@ def seed_database():
         print(f"Past loans added successfully ({added_loans} new)")
     else:
         print("Past loans already exist - skipping history seed")
+
+
+def library_database_is_empty():
+    """Return True when there are no books, members, visits or loans."""
+    create_database()
+    connection = get_connection()
+    try:
+        for table in ("books", "members", "usage_records", "transactions"):
+            if connection.execute(
+                f"SELECT 1 FROM {table} LIMIT 1"
+            ).fetchone() is not None:
+                return False
+        return True
+    finally:
+        connection.close()
+
+
+def seed_database_if_empty():
+    """Seed sample data only when the whole library database is empty.
+
+    Runs automatically when the app starts so a fresh deployment (for
+    example on a host with an ephemeral disk) has demo data immediately.
+    Existing library data is never touched.
+    """
+    if not library_database_is_empty():
+        print("Library data already exists - skipping automatic sample seed")
+        return False
+    seed_database()
+    return True
 
 
 if __name__ == "__main__":

@@ -52,6 +52,8 @@ TEST_ENV = {
     "SECRET_KEY": secrets.token_hex(32),
     "SESSION_COOKIE_SECURE": "false",
     "MAX_UPLOAD_MB": "1",
+    # Tests create their own fixtures and call the auto-seed helper directly.
+    "AUTO_SEED_SAMPLE_DATA": "false",
 }
 ORIGINAL_ENV = {key: os.environ.get(key) for key in TEST_ENV}
 os.environ.update(TEST_ENV)
@@ -237,6 +239,11 @@ class LibraryAppTestCase(unittest.TestCase):
                 assert database.verify_user(username, password) is not None
             assert database.verify_user("admin", "admin" + "123") is None
             assert database.verify_user("librarian", "librarian" + "123") is None
+            # A fresh empty database is seeded automatically on startup.
+            assert len(database.get_book()) == 50
+            assert len(database.get_members()) == 10
+            assert len(database.get_visits()) == 58
+            assert len(database.get_issued_books()) == 6
             secret = app_module.app.secret_key
             if isinstance(secret, bytes):
                 secret = secret.decode()
@@ -246,7 +253,7 @@ class LibraryAppTestCase(unittest.TestCase):
         for key in (
             "ADMIN_USERNAME", "ADMIN_PASSWORD", "LIBRARIAN_USERNAME",
             "LIBRARIAN_PASSWORD", "SECRET_KEY", "SESSION_COOKIE_SECURE",
-            "MAX_UPLOAD_MB",
+            "MAX_UPLOAD_MB", "AUTO_SEED_SAMPLE_DATA",
         ):
             env.pop(key, None)
         # Ignore any local .env so this test verifies true first-run defaults.
@@ -254,6 +261,30 @@ class LibraryAppTestCase(unittest.TestCase):
         first_run_db = TEMP_ROOT / "first_run.db"
         result = subprocess.run(
             [sys.executable, "-c", script, str(PROJECT_ROOT), str(first_run_db)],
+            env=env, capture_output=True, text=True, timeout=60,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr or result.stdout)
+
+    def test_auto_seed_can_be_disabled_for_a_clean_start(self):
+        script = textwrap.dedent("""
+            import sys
+            from pathlib import Path
+
+            sys.path.insert(0, sys.argv[1])
+            import database
+            database.DB_NAME = Path(sys.argv[2])
+            import app as app_module
+            assert app_module.app is not None
+            assert len(database.get_book()) == 0
+            assert len(database.get_members()) == 0
+            assert len(database.get_visits()) == 0
+            assert len(database.get_transactions()) == 0
+        """)
+        env = os.environ.copy()
+        env["AUTO_SEED_SAMPLE_DATA"] = "false"
+        clean_db = TEMP_ROOT / "clean_start.db"
+        result = subprocess.run(
+            [sys.executable, "-c", script, str(PROJECT_ROOT), str(clean_db)],
             env=env, capture_output=True, text=True, timeout=60,
         )
         self.assertEqual(result.returncode, 0, result.stderr or result.stdout)
@@ -1124,6 +1155,51 @@ class LibraryAppTestCase(unittest.TestCase):
         self.assertNotIn(LIBRARIAN_PASSWORD, log_html)
 
     # ---------------------------------------------------------- seed data
+    def test_auto_seed_only_runs_when_library_database_is_empty(self):
+        output = io.StringIO()
+        with redirect_stdout(output):
+            seeded = seed_module.seed_database_if_empty()
+        self.assertTrue(seeded)
+        self.assertEqual(len(database.get_book()), 50)
+        self.assertEqual(len(database.get_members()), 10)
+        self.assertEqual(len(database.get_visits()), 58)
+        self.assertEqual(len(database.get_transactions()), 30)
+
+        database.add_books("Custom Persistent Book", "Me", "Custom", 3)
+        self.add_fixture_member(name="Custom Persistent Member", age=44)
+        before = {
+            table: self.query(f"SELECT COUNT(*) FROM {table}")[0][0]
+            for table in ("books", "members", "usage_records", "transactions")
+        }
+        second_output = io.StringIO()
+        with redirect_stdout(second_output):
+            seeded_again = seed_module.seed_database_if_empty()
+        self.assertFalse(seeded_again)
+        self.assertIn(
+            "Library data already exists - skipping automatic sample seed",
+            second_output.getvalue(),
+        )
+        after = {
+            table: self.query(f"SELECT COUNT(*) FROM {table}")[0][0]
+            for table in ("books", "members", "usage_records", "transactions")
+        }
+        self.assertEqual(after, before)
+        self.assertEqual(after["books"], 51)
+        self.assertEqual(after["members"], 11)
+
+    def test_auto_seed_skips_database_with_existing_data(self):
+        self.add_fixture_book(title="Only Existing Book")
+        self.add_fixture_member(name="Only Existing Member")
+        output = io.StringIO()
+        with redirect_stdout(output):
+            seeded = seed_module.seed_database_if_empty()
+        self.assertFalse(seeded)
+        self.assertIn("Library data already exists", output.getvalue())
+        self.assertEqual(len(database.get_book()), 1)
+        self.assertEqual(len(database.get_members()), 1)
+        self.assertEqual(len(database.get_visits()), 0)
+        self.assertEqual(len(database.get_transactions()), 0)
+
     def test_sample_seed_is_idempotent_and_preserves_existing_data(self):
         output = io.StringIO()
         with redirect_stdout(output):

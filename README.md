@@ -87,7 +87,7 @@ posting to an administrator-only action is blocked the same way.
 ├── app.py                  # Flask routes, login/roles, CSRF, uploads, settings
 ├── database.py             # SQLite schema, data access, staff accounts, activity log
 ├── analysis.py             # Statistics and matplotlib chart generation
-├── data.py                 # Safe sample-data seeding script
+├── data.py                 # Sample-data seeding (startup when empty + manual script)
 ├── templates/              # Jinja2 page templates
 ├── static/
 │   ├── style.css           # Application styles
@@ -135,23 +135,21 @@ Copy-Item .env.example .env
 #    $env:LIBRARIAN_PASSWORD = "choose-another-strong-password"
 #    $env:SECRET_KEY = "choose-a-long-random-secret"
 
-# 4. (Optional) Initialize the database with sample data
-python data.py
-
-# 5. Run the app
+# 4. Run the app
 python app.py
 ```
 
 Then open <http://127.0.0.1:5000/> and sign in. If you left the password variables blank,
-copy the generated passwords printed by `python data.py` (or `python app.py` if you
-skipped the seed step) — they are shown only once.
+copy the generated passwords printed by `python app.py` (or `python data.py` if you ran the
+seed script first) — they are shown only once.
 
 > Note: open the app through the Flask URL above — do not open the files inside
 > `templates/` directly in a browser, since they are Jinja templates.
 
-You can also skip step 4 and run `python app.py` directly: an empty database is created
-automatically and you can add books/members through the app. Running `python data.py` is
-optional and adds sample records for a populated demo.
+On a fresh checkout `python app.py` creates `library.db` automatically and fills it with
+sample data when the library is empty. To start with an empty library instead, set
+`AUTO_SEED_SAMPLE_DATA=false`. `python data.py` is still available as a manual seed script
+and never overwrites existing books, members, settings or staff accounts.
 
 ### First-run staff accounts
 
@@ -182,6 +180,7 @@ precedence over `.env`. Copy `.env.example` to `.env` to get started.
 | `LIBRARIAN_PASSWORD` | generated and printed on first run | Password of the first Librarian account (minimum 8 characters) |
 | `SESSION_COOKIE_SECURE` | `false` | Set to `true` when serving over HTTPS so session cookies are only sent over HTTPS |
 | `MAX_UPLOAD_MB` | `5` | Maximum upload/request size in megabytes for cover images |
+| `AUTO_SEED_SAMPLE_DATA` | `true` | Automatically add sample data on startup when the library database is completely empty; set to `false` for a clean empty library |
 
 Never commit your `.env` file or real values. `.env` and `.env.*` are ignored by Git;
 `.env.example` contains only blank/example values.
@@ -193,7 +192,6 @@ $env:ADMIN_USERNAME = "librarian_admin"
 $env:ADMIN_PASSWORD = "a-strong-admin-password"
 $env:LIBRARIAN_USERNAME = "front_desk"
 $env:LIBRARIAN_PASSWORD = "a-strong-staff-password"
-python data.py
 python app.py
 ```
 
@@ -219,11 +217,17 @@ seed script. The schema (`books`, `members`, `usage_records`, `transactions`, `u
 needed, existing tables and data are never dropped, and foreign keys are enforced on
 every connection. All queries use parameterized SQL.
 
-`python data.py` is a safe optional seed script. It adds only missing sample records
-(50 books, 10 members, 58 visits, 6 active loans and 24 returned historical loans) and
-does not overwrite existing books, members, settings or staff accounts. Re-running it
-skips records that already exist, so it does not create duplicates. It is intended for a
-fresh database or a demo setup; back up any important `library.db` before running it.
+When the app starts and the `books`, `members`, `usage_records` and `transactions` tables
+are all empty, it automatically seeds sample records (50 books, 10 members, 58 visits,
+6 active loans and 24 returned historical loans) unless `AUTO_SEED_SAMPLE_DATA=false`.
+If any library data already exists, startup seeding is skipped and existing rows are not
+modified. This keeps fresh deployments populated even on hosts with an ephemeral disk,
+without needing a custom start command.
+
+`python data.py` remains available as a manual seed script. It adds only missing sample
+records and does not overwrite existing books, members, settings or staff accounts.
+Re-running it skips records that already exist, so it does not create duplicates; back up
+any important `library.db` before running it manually.
 Seeded sample books intentionally have no cover image paths, so a fresh setup does not
 reference the excluded `static/book_images/` files; the catalog and edit page show letter
 or text placeholders until you upload covers.
@@ -260,9 +264,10 @@ Local runtime data is never committed:
   `X-Frame-Options: SAMEORIGIN` and `Referrer-Policy: same-origin`; debug mode is off.
   `SAMEORIGIN` allows the app's own page iframe while blocking framing by other sites.
 - **Deployment:** this uses Flask's built-in development server. Use a production WSGI
-  server (for example waitress or gunicorn) behind HTTPS when deploying. There is no
-  self-service password-reset email flow — an administrator resets passwords from
-  Settings.
+  server (for example waitress or gunicorn) behind HTTPS when deploying; a fresh
+  empty database is seeded automatically on startup, so no custom start command is
+  required. There is no self-service password-reset email flow — an administrator resets
+  passwords from Settings.
 
 ## Automated tests
 
@@ -279,7 +284,8 @@ It covers application startup and first-run accounts, valid/invalid login, CSRF
 rejection, redirects for unauthenticated users, Administrator/Librarian permissions,
 adding/editing/deleting books, cover validation and upload limits, member registration
 and editing, visit recording, issuing and returning books, settings and staff-account
-guards, analytics/activity log rendering, and safe/idempotent sample seeding.
+guards, analytics/activity log rendering, and safe/idempotent sample seeding (including
+automatic startup seeding only on an empty database).
 
 ## Screenshots
 

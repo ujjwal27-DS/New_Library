@@ -16,6 +16,7 @@ from PIL import Image, UnidentifiedImageError
 from werkzeug.utils import secure_filename
 
 from analysis import get_dashboard_data
+from data import seed_database_if_empty
 from database import (
     ROLES, add_books, add_member, count_active_admins, create_database,
     create_user, delete_book, delete_member, delete_user, get_book,
@@ -68,6 +69,17 @@ MIN_PASSWORD_LENGTH = 8
 
 # Make sure the tables (and default staff accounts) exist on a fresh checkout.
 create_database()
+
+
+def _auto_seed_enabled():
+    raw = os.environ.get("AUTO_SEED_SAMPLE_DATA", "").strip().lower()
+    return raw not in {"0", "false", "no", "off"}
+
+
+# Give a fresh empty deployment sample data without needing a separate
+# seed command in the host's start command. Existing data is left untouched.
+if _auto_seed_enabled():
+    seed_database_if_empty()
 
 
 # ---------------------------------------------------------------- helpers
