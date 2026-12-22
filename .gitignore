@@ -24,7 +24,7 @@ library.db-journal
 library.db-wal
 library.db-shm
 
-# Uploaded book covers and generated charts (runtime files)
+# Generated charts (runtime files; the 50 bundled sample covers are tracked)
 static/library_overview.png
 static/books_by_category.png
 static/category_reads.png

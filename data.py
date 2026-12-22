@@ -1,8 +1,12 @@
+from pathlib import Path
+
 from database import (
     create_database, get_connection, add_books, add_member, get_book,
     get_members, get_visits, get_issued_books, record_visit, issue_book,
-    add_transaction_history
+    add_transaction_history, update_book_image
 )
+
+STATIC_DIR = Path(__file__).parent / "static"
 
 # Books to be displayed
 BOOKS = [
@@ -64,6 +68,60 @@ BOOKS = [
     ("Dreyer's English", "Benjamin Dreyer", "Grammar", 3),
     ("Practical English Usage", "Michael Swan", "Grammar", 1)
 ]
+
+# Bundled sample covers, keyed by the book title in BOOKS.
+BOOK_COVERS = {
+    "Reverend Insanity": "book_images/d60fffa4e02740ffb3f19b62f93ced48.jpeg",
+    "Shadow Slave": "book_images/f57f846f276c44c08db1c6cd2a8e0de0.jpeg",
+    "Omniscient Reader's Viewpoint": "book_images/202b94230f484a828aadbb28474248bc.jpeg",
+    "Lord Of The Mysteries": "book_images/251598a008a8407b8eac3359d32163d1.jpeg",
+    "Reader's Mage": "book_images/d5c2fff77a214811916c20a1f8bec49a.jpeg",
+    "The Greatest Estate Developer": "book_images/7013cc97a77443b5a089aa3dc0723614.jpeg",
+    "Regressor instruction Manual": "book_images/235ab5eb2dda47b39ae2ce2621805270.jpeg",
+    "The World After The Fall": "book_images/7de09340ada44390a874d6b79a9ddd60.jpeg",
+    "Three Ways To Survive In A Ruined World": "book_images/f8c21cf0fd654ce686311a8432190ae9.jpeg",
+    "The Beginning After The End": "book_images/d195b53b731b4fb098aec56320fef22c.jpeg",
+    "Demonic Emperor": "book_images/c930c853f37746ff8d7aa03e45123a43.jpeg",
+    "Re-Zero": "book_images/97f42bfe08fa42348f31520e0e02cd14.jpeg",
+    "Myst Might Mayhem": "book_images/0b04a01279dd43339afb558e139820e3.jpeg",
+    "Harry Potter And The Philosopher's Stone": "book_images/579c11a3771d4439a75cb4b1ba652659.jpeg",
+    "The Hobbit": "book_images/7d93f6197bbb42569560697c928e90b6.jpeg",
+    "The Lord Of The Rings": "book_images/f2e64fe8eb5842eb9a0e7e541eabe6d3.jpeg",
+    "The Alchemist": "book_images/11e20d86520044729f2f867a09ca0448.jpeg",
+    "Iron Man": "book_images/0cf3cad180514462997f1126c2a62265.jpeg",
+    "The Incredible Hulk": "book_images/385b2bd1cf9c413ea98a6e77e5c2dc43.jpeg",
+    "The Avengers": "book_images/13982c23c25845f5adcfd0cb8abcf2dc.jpeg",
+    "Civil War": "book_images/a69adbccb5c64f93807d8bb1ef4b3b1f.jpeg",
+    "Secret Wars": "book_images/cf2b0894483f4485b45241c0dd0e9091.jpeg",
+    "One World Under Doom": "book_images/be63a0450765417c8ea6084fd4210855.jpeg",
+    "The Adventures of Tintin: The Secret of the Unicorn": "book_images/6249570fd83c4fa2a98d8c8f3eba3d53.jpeg",
+    "The Blue Umbrella": "book_images/cef3013e6441498e800a319291002cda.jpeg",
+    "One Piece": "book_images/50235c6957924832878aafe5648b1762.jpeg",
+    "Naruto": "book_images/09776dbf532641f899dbeb7fa7c36e01.jpeg",
+    "Bleach": "book_images/2678ca63571647edbcf8e23bb60b91b6.jpeg",
+    "Jujutsu Kaisen": "book_images/f0997d652a45492684321c13d5fe3dc1.jpeg",
+    "Attack On Titan": "book_images/10a97643cc744957a24bb74fb47a87f3.jpeg",
+    "Demon Slayer": "book_images/acb4261ae01844d5906fc236a3bf8c48.jpeg",
+    "Dragon Ball": "book_images/d12f78577d2140a2a44bbfce6636978c.jpeg",
+    "Indian Polity": "book_images/1d2caa2cc1494b9cb6cc6b05d38c1f09.jpeg",
+    "Governance In India": "book_images/ba1d3f289d8446f1abba5de2e7475e3a.jpeg",
+    "Everybody Loves A Good Drought": "book_images/abbaba448f784802b082499729e3fcc2.jpeg",
+    "Indian Economy": "book_images/6c7e459820024bc39e9f25c5da8020e9.jpeg",
+    "Indian Art And Culture": "book_images/075ac264bdf341f89feb9b60bc2bc63f.jpeg",
+    "To Kill A Mockingbird": "book_images/2b2c46357801409ead5786a285ca4893.jpeg",
+    "Don Quixote": "book_images/8d41d776631d4ef59e6bc741c227c5b8.jpeg",
+    "War And Peace": "book_images/00afa2afb6e44e19b59156bf513fdc09.jpeg",
+    "A Suitable Boy": "book_images/a833ed24b27345938b7e45355ac3e9f9.jpeg",
+    "Crime And Punishment": "book_images/5fa9367f672c42d580b536f50157c483.jpeg",
+    "Sherlock Holmes": "book_images/e32d9a883ee9422bbd0000ed98249372.jpeg",
+    "Pride and Prejudice": "book_images/2555699773bf4b9e9370d68fec9a9ed2.jpeg",
+    "Animal Farm": "book_images/7200f352d51d4b89b88f83a3b2bfcf06.jpeg",
+    "The Elements Of Style": "book_images/3778fd09a54345ed85f64f698a88c093.jpeg",
+    "Grammatically yours": "book_images/3702c9b078624e73a2857339d33d9c43.jpeg",
+    "The Only Grammar book You will Ever Need": "book_images/c9399ed9c0804688b2fe902d580c5298.jpeg",
+    "Dreyer's English": "book_images/a4b57240228042b7b0e39a4b309bc0c0.jpeg",
+    "Practical English Usage": "book_images/ba188ec218e541d7b1db5caba5a5dbae.jpeg",
+}
 
 # Members to be displayed
 MEMBERS = [
@@ -172,6 +230,26 @@ HISTORY_ISSUES = [
 ]
 
 
+def ensure_sample_covers():
+    """Attach bundled covers to sample books that have no cover yet.
+
+    Only rows whose title matches a bundled sample book and whose image_path
+    is empty are updated. Custom books and custom/replaced covers are never
+    changed.
+    """
+    updated = 0
+    for book in get_book():
+        if book["image_path"]:
+            continue
+        cover = BOOK_COVERS.get(book["title"])
+        if cover and (STATIC_DIR / cover).is_file():
+            update_book_image(book["book_id"], cover)
+            updated += 1
+    if updated:
+        print(f"Restored bundled covers for {updated} sample book(s)")
+    return updated
+
+
 def seed_database():
     """Add any missing sample records without overwriting existing data."""
     create_database()
@@ -184,7 +262,13 @@ def seed_database():
         title_key = title.strip().lower()
         if title_key in existing_titles:
             continue
-        if add_books(title, author, category, total_copies):
+        cover = BOOK_COVERS.get(title)
+        image_path = (
+            cover if cover and (STATIC_DIR / cover).is_file() else None
+        )
+        if add_books(
+            title, author, category, total_copies, image_path=image_path
+        ):
             existing_titles.add(title_key)
             added_books += 1
     if added_books:
@@ -256,6 +340,8 @@ def seed_database():
     else:
         print("Past loans already exist - skipping history seed")
 
+    ensure_sample_covers()
+
 
 def library_database_is_empty():
     """Return True when there are no books, members, visits or loans."""
@@ -281,6 +367,7 @@ def seed_database_if_empty():
     """
     if not library_database_is_empty():
         print("Library data already exists - skipping automatic sample seed")
+        ensure_sample_covers()
         return False
     seed_database()
     return True

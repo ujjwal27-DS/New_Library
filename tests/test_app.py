@@ -244,6 +244,7 @@ class LibraryAppTestCase(unittest.TestCase):
             assert len(database.get_members()) == 10
             assert len(database.get_visits()) == 58
             assert len(database.get_issued_books()) == 6
+            assert sum(1 for book in database.get_book() if book["image_path"]) == 50
             secret = app_module.app.secret_key
             if isinstance(secret, bytes):
                 secret = secret.decode()
@@ -1164,6 +1165,9 @@ class LibraryAppTestCase(unittest.TestCase):
         self.assertEqual(len(database.get_members()), 10)
         self.assertEqual(len(database.get_visits()), 58)
         self.assertEqual(len(database.get_transactions()), 30)
+        self.assertEqual(
+            sum(1 for book in database.get_book() if book["image_path"]), 50
+        )
 
         database.add_books("Custom Persistent Book", "Me", "Custom", 3)
         self.add_fixture_member(name="Custom Persistent Member", age=44)
@@ -1186,6 +1190,28 @@ class LibraryAppTestCase(unittest.TestCase):
         self.assertEqual(after, before)
         self.assertEqual(after["books"], 51)
         self.assertEqual(after["members"], 11)
+
+    def test_existing_sample_book_without_cover_gets_bundled_cover(self):
+        with redirect_stdout(io.StringIO()):
+            seed_module.seed_database()
+        book = next(
+            item for item in database.get_book() if item["title"] == "Shadow Slave"
+        )
+        expected_cover = seed_module.BOOK_COVERS["Shadow Slave"]
+        self.assertEqual(book["image_path"], expected_cover)
+
+        database.update_book_image(book["book_id"], None)
+        self.assertIsNone(database.get_book_by_id(book["book_id"])["image_path"])
+        output = io.StringIO()
+        with redirect_stdout(output):
+            seeded = seed_module.seed_database_if_empty()
+        self.assertFalse(seeded)
+        self.assertIn("Library data already exists", output.getvalue())
+        self.assertIn("Restored bundled covers for 1 sample book(s)", output.getvalue())
+        self.assertEqual(
+            database.get_book_by_id(book["book_id"])["image_path"],
+            expected_cover,
+        )
 
     def test_auto_seed_skips_database_with_existing_data(self):
         self.add_fixture_book(title="Only Existing Book")
@@ -1225,27 +1251,35 @@ class LibraryAppTestCase(unittest.TestCase):
             6,
         )
 
-        # A fresh sample database must not depend on excluded cover files or
-        # store broken image references.
+        # Bundled sample covers are committed and matched to each seeded book.
         self.assertFalse((TEST_STATIC / "book_images").exists())
+        covers = seed_module.BOOK_COVERS
+        self.assertEqual(set(covers), {book[0] for book in seed_module.BOOKS})
+        self.assertEqual(len(set(covers.values())), 50)
+        for cover in covers.values():
+            self.assertTrue(
+                (PROJECT_ROOT / "static" / cover).is_file(), cover
+            )
         self.assertEqual(
             self.query(
                 "SELECT COUNT(*) FROM books WHERE image_path IS NOT NULL"
             )[0][0],
-            0,
+            50,
         )
         admin = self.login(ADMIN_USER, ADMIN_PASSWORD)
         books_response = admin.get("/books")
         self.assertEqual(books_response.status_code, 200)
         books_html = books_response.get_data(as_text=True)
-        self.assertEqual(books_html.count("book-cover-placeholder"), 50)
-        self.assertNotIn("static/book_images/", books_html)
+        self.assertEqual(books_html.count("book-cover-placeholder"), 0)
+        self.assertEqual(books_html.count('class="book-cover"'), 50)
+        self.assertEqual(books_html.count("/static/book_images/"), 50)
         sample_book = database.get_book()[0]
         edit_response = admin.get(f"/edit_book/{sample_book['book_id']}")
         self.assertEqual(edit_response.status_code, 200)
         edit_html = edit_response.get_data(as_text=True)
-        self.assertIn("No cover image yet.", edit_html)
-        self.assertNotIn("static/book_images/", edit_html)
+        self.assertNotIn("No cover image yet.", edit_html)
+        self.assertIn("Leave the file field empty to keep this cover.", edit_html)
+        self.assertIn("/static/book_images/", edit_html)
 
         # Custom edits/additions must survive re-seeding untouched.
         connection = database.get_connection()

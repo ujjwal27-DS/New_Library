@@ -80,7 +80,7 @@ posting to an administrator-only action is blocked the same way.
 ```
 .
 ├── .env.example            # Example environment settings (no real secrets)
-├── .gitignore              # Excludes local env, database, covers, charts and caches
+├── .gitignore              # Excludes local env, database, charts and caches
 ├── LICENSE                 # MIT License
 ├── README.md
 ├── requirements.txt
@@ -91,7 +91,8 @@ posting to an administrator-only action is blocked the same way.
 ├── templates/              # Jinja2 page templates
 ├── static/
 │   ├── style.css           # Application styles
-│   └── p1_lib.jpg          # Application logo
+│   ├── p1_lib.jpg          # Application logo
+│   └── book_images/        # Bundled sample book covers (50 JPEGs)
 ├── tests/
 │   ├── __init__.py
 │   └── test_app.py         # Automated tests using an isolated temporary database
@@ -108,10 +109,11 @@ posting to an administrator-only action is blocked the same way.
 ```
 
 Local runtime files are created automatically and are excluded from Git:
-`library.db` (SQLite database), `.env`, `libenv/`, cache folders,
-`static/book_images/` (uploaded covers) and the generated chart PNGs
-(`library_overview.png`, `books_by_category.png`, `category_reads.png`,
-`visits_overview.png`).
+`library.db` (SQLite database), `.env`, `libenv/`, cache folders, and the generated chart
+PNGs (`library_overview.png`, `books_by_category.png`, `category_reads.png`,
+`visits_overview.png`). The 50 bundled sample covers in `static/book_images/` are tracked
+so a freshly seeded catalog displays covers; covers uploaded while running are stored in
+the same folder and appear as new files to review before committing.
 
 ## Getting started
 
@@ -228,17 +230,18 @@ without needing a custom start command.
 records and does not overwrite existing books, members, settings or staff accounts.
 Re-running it skips records that already exist, so it does not create duplicates; back up
 any important `library.db` before running it manually.
-Seeded sample books intentionally have no cover image paths, so a fresh setup does not
-reference the excluded `static/book_images/` files; the catalog and edit page show letter
-or text placeholders until you upload covers.
+Each seeded sample book is linked to its bundled cover in `static/book_images/` through
+`BOOK_COVERS` in `data.py`, so a fresh database displays all 50 covers immediately and
+still allows administrators to replace any cover from the Edit Book page.
 
 Local runtime data is never committed:
 
 - `library.db` (and its SQLite journal/WAL files) — ignored by Git.
-- `static/book_images/` — downloaded/uploaded cover images; ignored by Git. Only publish
-  cover art if you have permission to redistribute it.
 - Generated chart PNGs in `static/` — recreated automatically and ignored by Git.
-- `static/p1_lib.jpg` and `static/style.css` are application assets and are tracked.
+- `static/p1_lib.jpg`, `static/style.css`, and the 50 bundled sample covers in
+  `static/book_images/` are tracked application assets. Only publish cover art if you
+  have permission to redistribute it; review any newly uploaded runtime covers before
+  committing.
 
 ## Security notes
 
