@@ -340,14 +340,3 @@ Real screenshots of the app running with sample data:
 
 This project is licensed under the **MIT License**. See [LICENSE](LICENSE) for the full
 license text.
-
-## Contributors
-
-This project was developed collaboratively by:
-
-| Name | Contribution |
-| ---  |     ---      |
-| K sai pavan | Frontend Development |
-| B V Ujjwal | Backend Development |
-
-Both contributors collaborated on the development of the New Library Management System.
